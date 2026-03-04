@@ -1,0 +1,115 @@
+version: '3.8'
+services:
+  user-service:
+    build:
+      context: ./user-service
+    ports:
+      - "5001:5001"
+    environment:
+      - DATABASE_URL=postgres://user:password@user-db:5432/users
+    depends_on:
+      - user-db
+  user-db:
+    image: postgres:14
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: users
+    ports:
+      - "5433:5432"
+
+  product-service:
+    build:
+      context: ./product-service
+    ports:
+      - "5002:5002"
+    environment:
+      - MONGO_URL=mongodb://product-db:27017/products
+    depends_on:
+      - product-db
+  product-db:
+    image: mongo:5
+    ports:
+      - "27018:27017"
+
+  order-service:
+    build:
+      context: ./order-service
+    ports:
+      - "5003:8080"
+    environment:
+      - MYSQL_URL=mysql://order:password@order-db:3306/orders
+    depends_on:
+      - order-db
+  order-db:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: orders
+      MYSQL_USER: order
+      MYSQL_PASSWORD: password
+    ports:
+      - "3307:3306"
+
+  payment-service:
+    build:
+      context: ./payment-service
+    ports:
+      - "5004:5004"
+    environment:
+      - REDIS_URL=redis://payment-db:6379
+    depends_on:
+      - payment-db
+  payment-db:
+    image: redis:7
+    ports:
+      - "6380:6379"
+
+  inventory-service:
+    build:
+      context: ./inventory-service
+    ports:
+      - "5005:8000"
+
+  notification-service:
+    build:
+      context: ./notification-service
+    ports:
+      - "5006:5006"
+    environment:
+      - RABBITMQ_URL=amqp://guest:guest@notification-broker:5672/
+    depends_on:
+      - notification-broker
+  notification-broker:
+    image: rabbitmq:3-management
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+
+  analytics-service:
+    build:
+      context: ./analytics-service
+    ports:
+      - "5007:8000"
+    environment:
+      - CLICKHOUSE_URL=clickhouse://analytics-db:9000
+    depends_on:
+      - analytics-db
+  analytics-db:
+    image: yandex/clickhouse-server:latest
+    ports:
+      - "9001:9000"
+
+  frontend-app:
+    build:
+      context: ./frontend-app
+    ports:
+      - "3000:3000"
+    depends_on:
+      - user-service
+      - product-service
+      - order-service
+      - payment-service
+      - inventory-service
+      - notification-service
+      - analytics-service
